@@ -1516,14 +1516,17 @@ function closeOf(text, open) {
 // `text` with every nested { ... } blanked (newlines kept), so a scan of an
 // object body sees only its top-level keys.
 function topLevelOnly(text) {
-  let out = text;
-  for (let i = 0; i < out.length; i++) {
-    if (out[i] !== "{") continue;
-    const end = closeOf(out, i);
-    out = out.slice(0, i) + out.slice(i, end).replace(/[^\n]/g, " ") + out.slice(end);
+  const parts = [];
+  let from = 0;
+  for (let i = 0; i < text.length; i++) {
+    if (text[i] !== "{") continue;
+    const end = closeOf(text, i);
+    parts.push(text.slice(from, i), text.slice(i, end).replace(/[^\n]/g, " "));
+    from = end;
     i = end - 1;
   }
-  return out;
+  parts.push(text.slice(from));
+  return parts.join("");
 }
 
 function callEnd(text, open, from = open) {
@@ -2160,9 +2163,12 @@ const rules = [
       // ...defaultTheme.fontFamily.sans] }. The first family of each top-level key
       // counts, as --font-sans does in v4. A nested { fontFeatureSettings } is
       // not a key of its own (#564). The key may be quoted: "fontFamily": { ... }.
+      let objectEnd = 0;
       for (const m of matches(/(?<![\w$])(["']?)fontFamily\1\s*:\s*\{/, code)) {
+        if (m.index < objectEnd) continue;
         const open = m.index + m[0].length - 1;
-        const body = topLevelOnly(code.slice(open + 1, closeOf(code, open) - 1));
+        objectEnd = closeOf(code, open);
+        const body = topLevelOnly(code.slice(open + 1, objectEnd - 1));
         for (const k of body.matchAll(/(?<![\w$.-])(["']?)[\w$-]+\1\s*:\s*(?:\[\s*)*(?:"([^"\n]*)"|'([^'\n]*)'|`([^`\n]*)`)/g)) add((k[2] ?? k[3] ?? k[4]).split(",")[0], open + 1 + k.index);
       }
       return inter.length && !others.size ? [Math.min(...inter)] : [];

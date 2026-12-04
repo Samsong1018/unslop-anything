@@ -185,6 +185,8 @@ const hostile = [
   ["hover-scale", "css", repeat(":hover, a", 200000)],
   ["hover-scale", "css", repeat(":hover:a", 200000)],
   ["hover-scale", "css", repeat(":hover:not(a", 200000)],
+  ["default-font", "js", repeat("fontFamily: {", 200000)],
+  ["default-font", "js", "fontFamily: {" + repeat("{}", 100000) + "}"],
 ];
 for (const [ruleId, stack, source] of hostile) {
   test(`${ruleId} (${stack}) stays fast on hostile input of ${source.length} characters`, () => {
