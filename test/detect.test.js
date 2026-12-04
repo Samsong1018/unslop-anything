@@ -5828,6 +5828,23 @@ test("default-font counts Inter Variable and InterVariable as Inter (issue #575)
   assert.deepStrictEqual(linesFor('body { font-family: "Inter Variable", sans-serif; }\nh1 { font-family: "Fraunces", serif; }\n', "a.css"), []);
 });
 
+test("default-font reads the families in a Tailwind v3 fontFamily object (issue #564)", () => {
+  const linesFor = (src, file) => scanSource(src, file).filter((f) => f.rule === "default-font").map((f) => f.line);
+  // The families sit on line 7 of this config.
+  const config = (families) => `const defaultTheme = require("tailwindcss/defaultTheme");\n\nmodule.exports = {\n  theme: {\n    extend: {\n      fontFamily: {\n${families}      },\n    },\n  },\n};\n`;
+  // The repro from the issue, the string form, and the Tailwind docs spelling.
+  assert.deepStrictEqual(linesFor(config('        sans: ["Inter", ...defaultTheme.fontFamily.sans],\n'), "tailwind.config.js"), [7]);
+  assert.deepStrictEqual(linesFor(config('        sans: "Inter, sans-serif",\n'), "tailwind.config.js"), [7]);
+  assert.deepStrictEqual(linesFor(config("        sans: ['\"Inter var\"', ...defaultTheme.fontFamily.sans],\n"), "tailwind.config.js"), [7]);
+  // The [families, { fontFeatureSettings }] tuple: the settings object is not a family.
+  assert.deepStrictEqual(linesFor(config("        sans: [[\"Inter\", \"sans-serif\"], { fontFeatureSettings: '\"cv11\"' }],\n"), "tailwind.config.js"), [7]);
+  // A second key with another family is a pairing.
+  assert.deepStrictEqual(linesFor(config('        sans: ["Inter", ...defaultTheme.fontFamily.sans],\n        display: ["Fraunces", "serif"],\n'), "tailwind.config.js"), []);
+  // Near misses: another sans family, and a mono family with no sans key.
+  assert.deepStrictEqual(linesFor(config('        sans: ["Geist", ...defaultTheme.fontFamily.sans],\n'), "tailwind.config.js"), []);
+  assert.deepStrictEqual(linesFor(config('        mono: ["JetBrains Mono"],\n'), "tailwind.config.js"), []);
+});
+
 test("default-font stays quiet on pairings, lookalikes and native code", () => {
   const rulesFor = (src, file) => scanSource(src, file).map((f) => f.rule).filter((r) => r === "default-font");
   // Inter next to a second family is a real pairing.

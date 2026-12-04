@@ -1369,6 +1369,19 @@ function closeOf(text, open) {
   return end < 0 ? text.length : end;
 }
 
+// `text` with every nested { ... } blanked (newlines kept), so a scan of an
+// object body sees only its top-level keys.
+function topLevelOnly(text) {
+  let out = text;
+  for (let i = 0; i < out.length; i++) {
+    if (out[i] !== "{") continue;
+    const end = closeOf(out, i);
+    out = out.slice(0, i) + out.slice(i, end).replace(/[^\n]/g, " ") + out.slice(end);
+    i = end - 1;
+  }
+  return out;
+}
+
 function callEnd(text, open, from = open) {
   const end = closeIndex(text, open, true);
   if (end >= 0) return end;
@@ -1999,6 +2012,15 @@ const rules = [
       // size, weight and similar tokens (--font-size-base: 16px) (#477).
       for (const m of matches(/(?<![\w-])--font-(?!family\s*:)(?![\w-]*?\b(?:size|weight|style|leading|line|spacing|scale|variant|stretch)\b[\w-]*\s*:)[\w-]*\s*:\s*(?![\d.])("[^"\n]*"|'[^'\n]*'|[^,;{}"'<>]*)/, code)) add(m[1].replace(/!\s*important\s*$/i, "").replace(/\s+/g, " "), m.index);
       for (const m of matches(/\bfontFamily\s*:\s*\[?\s*(?:"([^"\n]*)"|'([^'\n]*)'|`([^`\n]*)`)/, code)) add((m[1] ?? m[2] ?? m[3]).split(",")[0], m.index);
+      // Tailwind v3 keeps the families in an object: fontFamily: { sans: ["Inter",
+      // ...defaultTheme.fontFamily.sans] }. The first family of each top-level key
+      // counts, as --font-sans does in v4. A nested { fontFeatureSettings } is
+      // not a key of its own (#564).
+      for (const m of matches(/\bfontFamily\s*:\s*\{/, code)) {
+        const open = m.index + m[0].length - 1;
+        const body = topLevelOnly(code.slice(open + 1, closeOf(code, open) - 1));
+        for (const k of body.matchAll(/(?<![\w$.-])(["']?)[\w$-]+\1\s*:\s*(?:\[\s*)*(?:"([^"\n]*)"|'([^'\n]*)'|`([^`\n]*)`)/g)) add((k[2] ?? k[3] ?? k[4]).split(",")[0], open + 1 + k.index);
+      }
       return inter.length && !others.size ? [Math.min(...inter)] : [];
     },
   },
