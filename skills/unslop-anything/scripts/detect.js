@@ -2015,8 +2015,8 @@ const rules = [
       // Tailwind v3 keeps the families in an object: fontFamily: { sans: ["Inter",
       // ...defaultTheme.fontFamily.sans] }. The first family of each top-level key
       // counts, as --font-sans does in v4. A nested { fontFeatureSettings } is
-      // not a key of its own (#564).
-      for (const m of matches(/\bfontFamily\s*:\s*\{/, code)) {
+      // not a key of its own (#564). The key may be quoted: "fontFamily": { ... }.
+      for (const m of matches(/(?<![\w$])(["']?)fontFamily\1\s*:\s*\{/, code)) {
         const open = m.index + m[0].length - 1;
         const body = topLevelOnly(code.slice(open + 1, closeOf(code, open) - 1));
         for (const k of body.matchAll(/(?<![\w$.-])(["']?)[\w$-]+\1\s*:\s*(?:\[\s*)*(?:"([^"\n]*)"|'([^'\n]*)'|`([^`\n]*)`)/g)) add((k[2] ?? k[3] ?? k[4]).split(",")[0], open + 1 + k.index);

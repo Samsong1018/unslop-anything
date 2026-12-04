@@ -5838,6 +5838,8 @@ test("default-font reads the families in a Tailwind v3 fontFamily object (issue 
   assert.deepStrictEqual(linesFor(config("        sans: ['\"Inter var\"', ...defaultTheme.fontFamily.sans],\n"), "tailwind.config.js"), [7]);
   // The [families, { fontFeatureSettings }] tuple: the settings object is not a family.
   assert.deepStrictEqual(linesFor(config("        sans: [[\"Inter\", \"sans-serif\"], { fontFeatureSettings: '\"cv11\"' }],\n"), "tailwind.config.js"), [7]);
+  // A quoted key, as in a config written like JSON.
+  assert.deepStrictEqual(linesFor('module.exports = {\n  theme: {\n    "fontFamily": {\n      "sans": ["Inter"],\n    },\n  },\n};\n', "tailwind.config.js"), [4]);
   // A second key with another family is a pairing.
   assert.deepStrictEqual(linesFor(config('        sans: ["Inter", ...defaultTheme.fontFamily.sans],\n        display: ["Fraunces", "serif"],\n'), "tailwind.config.js"), []);
   // Near misses: another sans family, and a mono family with no sans key.
